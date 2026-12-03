@@ -25,7 +25,7 @@ version https://scrapfly.io/pricing.md, fetched 2026-12-03 00:48 UTC with no acc
 
 | File | Scrapfly lines |
 |---|---|
-| `data/vendors.json` | Discovery's `overage_usd: 5` and `overage_per` removed; `verified` 2026-11-08 to 2026-12-03 |
+| `data/vendors.json` | Discovery's `overage_usd: 5` and `overage_per` removed; `verified` 2026-11-08 to 2026-12-03; the note's failed-scrape rule completed |
 | `index.html` | widget footnote (renewal), "Free offers" (on signup), Discovery $5.00 sentence, credits-run-out bullet (rollover), check dates |
 | `cheapest-web-scraping-api.html` | Free option "1,000 credits a month", Overage bullet ($5.00), failed scrapes (the started-captcha exception was missing), sources line |
 | `web-scraping-api-cost-per-1000-requests.html` | Free credits "a month"; failed scrapes (captcha exception); calculator and Overage bullet now stop extra credits at the page's 50% default cap, as the home widget already did (only Scrapfly's rows carry an extra-credit rate in that calculator); sources line |
@@ -44,10 +44,10 @@ on the home page) are not on the pricing page and were not re-checked.
 
 - `python -I ct-006/check_scrapfly.py .`: expected values are read from the saved source and derived figures are
   recomputed. Every Scrapfly unit on the published site is covered, and every number in it is accounted for.
-  Result: 54 units, 42 rules, 114 pass, 2 notes (1MB, 3MB), 0 fail, exit 0. One of the passes asserts that only
+  Result: 54 units, 42 rules, 115 pass, 2 notes (1MB, 3MB), 0 fail, exit 0. One of the passes asserts that only
   Scrapfly's rows in the cost-per-1,000 calculator carry an extra-credit rate, so the new cap condition touches no
   other vendor.
-- `--plant`: 3 of 3 planted errors caught, exit 1. On main's pages (`--source` with the same file): 40 fails, exit 1.
+- `--plant`: 3 of 3 planted errors caught, exit 1. On main's pages (`--source` with the same file): 42 fails, exit 1.
 - `node ct-006/calc_probe.mjs <page>` runs the cost-per-1,000 calculator against a stubbed page. Main and this branch
   print the same Scrapfly price at every volume up to Enterprise's cap (8,250,000 credits). Above it, at 9,000,000
   and 12,000,000 basic and 1,500,000 rendered, main showed "Enterprise + overage", which the page does not allow by
@@ -83,3 +83,18 @@ implied that the scrape itself is billed, but the page bills only the captcha. I
 wording, "Scrapfly bills a captcha solve once started, but not failed scrapes unless 30% or more of your scrapes over
 24 hours (minimum 1,000) are blocked without its Unblocker." Final check of that line: PASS (only the Scrapfly
 sentence changed, and all four fairness conditions are kept).
+
+Because rounds 2 and 3 went to the reviewer already briefed on the work, a new reviewer read the cumulative site diff
+(`main..HEAD`, 10 lines of context) with the round-1 brief unchanged. Verdict: **PASS**, 24 items, every Scrapfly
+statement matching the source. Of its observations, three were acted on:
+- Scrapfly's `data/vendors.json` note, now stamped 3 Dec, gave an incomplete failed-scrape rule. It now names the
+  captcha exception and the 1,000-scrape minimum, and its billing-docs URL gave way to the pricing page, which states
+  each of its figures.
+- The free-tier "How far" row carries its own date.
+- The cost page's sources line no longer opens with "All checked Nov 10".
+The same reviewer then checked that delta and returned **PASS**: every figure left in the note is supported by the
+pricing page alone, and only Scrapfly's lines and citations changed.
+
+Left as they are: "by default" in the home page sentence that cites the billing docs, which the pricing page itself
+supports and points to; the free-tier page's 11 Nov hero stamp, which its note box explains; and ScraperAPI's renewal
+wording, which is another vendor's line.
