@@ -2,7 +2,7 @@
 
 Usage (from the repository root):
     python -I ct-006/check_scrapfly.py .            # the check: exit 0 only if every line passes
-    python -I ct-006/check_scrapfly.py . --plant    # plants three errors in memory; each must be caught (exit 1)
+    python -I ct-006/check_scrapfly.py . --plant    # plants four errors in memory; each must be caught (exit 1)
     python -I ct-006/check_scrapfly.py <tree> --source <saved text>   # e.g. main's pages before ct-006 (must fail)
 
 Expected values are read from sources/2026-12-03-scrapfly-pricing.txt (part A, the vendor's pricing.md, and part B,
@@ -15,7 +15,12 @@ heading):
     another vendor's, or a figure named as coming from Scrapfly's billing docs (printed, not re-checked here);
     anything else fails as unclassified, and so does a unit with digits that no rule covers;
   - sentences about Scrapfly must not carry the corrected wording ($5.00 for Discovery, "on signup", "not stated"...);
-  - data/vendors.json's Scrapfly record must match the plan table, and differ from main's only in that record.
+  - every Scrapfly sentence this branch adds or rewords (compared with BASE, main when ct-006 branched) must use the
+    saved page's words: each content word, and each pair of adjacent content words, must occur on the page, unless it
+    sits in a declared paraphrase whose saved words the check finds on the page, or in the site's own citation wording;
+  - data/vendors.json's Scrapfly record must match the plan table, and differ from BASE's only in that record.
+--plant plants four errors; the fourth is the phrase "with no time limit" back in the free-tier row, which the
+wording rule must catch on its own line.
 """
 import json
 import math
@@ -29,6 +34,7 @@ import site_units  # noqa: E402
 
 SOURCE = "sources/2026-12-03-scrapfly-pricing.txt"
 CHECK_DATE = "2026-12-03"
+BASE = "85925d964cc295f48c67c54ab15a64e54620ba14"   # main when ct-006 branched: the baseline, which a merge does not move
 OTHER_VENDORS = ("ScraperAPI", "ScrapingBee", "ScrapingDog", "Scrapingdog", "Firecrawl", "Oxylabs", "Apify", "Zyte",
                  "Bright Data", "ScrapeCreators", "ScrapeOps")
 MONTHS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec"
@@ -81,7 +87,6 @@ class Source:
                   "credits of the plan you leave are added to the quota of the new one, except when you leave the Free "
                   "plan or move to a custom plan.", "rollover", part="b")
         self.need("The credits renew each month and do not roll over.", "free_renew", part="b")
-        self.need("Q: Is the free tier time-limited?\nA: No. The Free plan gives 1,000 credits every month", "no_time_limit", part="b")
         self.need("Failed scrapes are not billed (Scrape Failed Protection), except a captcha whose solve has started", "captcha")
         self.need("A captcha whose solve has started (a solve_captcha step's or the Unblocker's) is billed its price", "captcha_billed")
         # part B's Discovery card, cross-checked against part A's table
@@ -307,8 +312,8 @@ def rules(S):
           q["js_add"] + " ; " + q["rendered"])],
         other=["1", "10", "5", "25", "1", "5", "5", "1", "5", "100", "20", "1", "1"])
     rule("free:ongoing", [ft], "Scrapfly | 1,000 credits every month", [
-        C(f'Scrapfly | {n(S.free)} credits every month, with no time limit; the pricing page says "{q["free_renew"].rstrip(".")}" '
-          f'(checked 3 Dec 2026) | No', True, q["free_renew"] + " ; " + q["no_time_limit"].replace("\n", " ") + " ; " + q["no_card"])])
+        C(f'Scrapfly | {n(S.free)} credits every month; the pricing page says "{q["free_renew"].rstrip(".")}" '
+          f'(checked 3 Dec 2026) | No', True, q["free_renew"] + " ; " + q["no_card"])])
     rule("free:sources", [ft], "Sources (verified 11 Nov 2026)", [
         C("Scrapfly (checked 3 Dec 2026)", True, "citation")])
     return R
@@ -370,7 +375,189 @@ def check_units(S, units, R, out):
             out.append(("FAIL", r["id"], f"no published unit matched the rule key {r['key']!r}"))
 
 
-def check_vendors(S, root, record, out, base_text=None):
+# ---------------------------------------------------------------- wording
+# Every Scrapfly sentence this branch adds or rewords (one not found, word for word, among BASE's Scrapfly sentences of
+# the same file) is read against the saved page: each content word, and each pair of adjacent content words, must occur
+# there. Stop words, figures and dates are set aside and words are cut to a crude stem first, so "credits"/"credit" and
+# "stops"/"stop" match; a hyphenated word stays one word, so the page's "time-limited" does not supply "time limit".
+# A word or pair not on the page passes only inside a declared paraphrase (PARAPHRASES: the site's clause and the saved
+# words it restates, which the check finds in the page text) or the site's citation wording (SITE_WORDING); anything else
+# fails. The rule reads words, not meaning: "no" and "not" are stop words, so a flipped negation is caught by the exact
+# claim texts in rules(), not here. Sentences unchanged since BASE are counted, not read: their figures are checked above.
+
+STOP = frozenset("""a an the and or nor of to in on at by for with from as is are was be been being it its this that these
+those than then so but if do does did any each every per up into via also only which who what when where while there their
+they them you your our we us can could may might will would should has have had no not""".split())
+CONTRACTIONS = (("don't", "do not"), ("doesn't", "does not"), ("isn't", "is not"), ("aren't", "are not"),
+                ("can't", "can not"), ("won't", "will not"), ("didn't", "did not"))
+WORD_RE = re.compile(r"[a-z]+(?:-[a-z]+)*")
+BREAK_RE = re.compile(r"(?<=[.;:!?])\s+|\s*\|\s*|[(),\[\]{}\"“”·]|\s[–—]\s|\s-\s|\n")
+SCRAPFLY_SENT = re.compile(r"Scrapfly|\bDiscovery\b|\bUnblocker\b")
+FAIR = "when 30% or more of an account's scrapes over the last 24 hours (on at least 1,000 scrapes)"
+# (the site's clause, the saved words it restates): the saved words must be in the page text (spacing aside)
+PARAPHRASES = (
+    ("$30/mo Discovery", "| Discovery | $30 |"),
+    ("Free plan 1,000 credits", "The Free plan gives 1,000 credits"),
+    ("captcha solve once started", "except a captcha whose solve has started"),
+    ("captcha solve, once started, is", "A captcha whose solve has started (a solve_captcha step's or the Unblocker's) is billed its price"),
+    ("unless 30% or more of your scrapes over 24 hours (minimum 1,000)", FAIR),
+    ("unless 30% or more of at least 1,000 scrapes over 24 hours", FAIR),
+    ("Discovery plan allows no extra credits", "| Discovery | $30 | 200,000 | not allowed |"),
+    ("cap extra usage at 50% of monthly quota", "Pay-as-you-go is capped at **50% of the monthly quota** by default"),
+    ("on non-custom plans by default", "Custom plans have no such cap."),
+    ("then suspend the account until renewal or upgrade",
+     "Past that, the account is suspended and API requests are refused until renewal or upgrade"),
+    ("Quotas reset at renewal on every plan", "Quotas reset at renewal, on every plan"),
+    ("upgrading from a paid plan to a larger self-serve one",
+     "The exception is an upgrade: the unused credits of the plan you leave are added to the quota of the new one, except "
+     "when you leave the Free plan or move to a custom plan."),
+    ("adds them to the new quota", "the unused credits of the plan you leave are added to the quota of the new one"),
+    ("does not bill failed scrapes", "Failed scrapes are not billed (Scrape Failed Protection)"),
+    ("protection is disabled and failed scrapes are billed if too many are blocked without its Unblocker",
+     FAIR + " are blocked by the website without the Unblocker, failed scrapes are billed"),
+    ("plans continue pay-as-you-go at", "**Pro, Startup and Enterprise** switch to pay-as-you-go at the plan's extra rate per 10k credits"),
+    ("up to 50% of the plan's monthly credits by default", "up to 50% of your monthly quota by default"),
+    ("basic request", "Scrape on a datacenter IP"),
+    ("datacenter proxy", "Scrape on a datacenter IP"),
+    ("both with no credit card", "No credit card required"),
+)
+# (the site's own wording, why it is not a statement of Scrapfly's terms)
+SITE_WORDING = (
+    ("Scrapfly pricing, checked", "citation: the link to the saved page, and its check date"),
+    ("Scrapfly billing docs", "citation: link text naming Scrapfly's billing docs, which the page links"),
+    ("Its billing docs", "attribution to Scrapfly's billing docs, which the page links for the cap"),
+    ("its docs say that", "attribution to Scrapfly's billing docs"),
+    ("the pricing page says", "attribution to the saved page, quoted word for word after it"),
+    ("which also cover it", "the site's own sum: the footnote's volume of plain requests, at 1 credit each"),
+    ("This copy stays as it was on 19 Nov 2026, except Scrapfly's free-plan lines, corrected on 3 Dec 2026, and is not "
+     "listed in search.", "the page's note about itself"),
+    ("Free offers:", "the paragraph's label"),
+    ("ScrapingDog a 100-credit free plan", "ScrapingDog's offer, not Scrapfly's"),
+    ("ScrapingBee offers 1,000 free API credits", "ScrapingBee's offer, not Scrapfly's"),
+)
+
+
+def stem(w):
+    if len(w) > 4 and w.endswith(("ies", "ied")):
+        w = w[:-3] + "y"
+    elif len(w) > 5 and w.endswith("ing"):
+        w = w[:-3]
+    elif len(w) > 3 and w.endswith("ed"):
+        w = w[:-2]
+    elif len(w) > 4 and w.endswith("es") and w[-3] in "sxz":
+        w = w[:-2]
+    elif len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+        w = w[:-1]
+    if len(w) > 3 and w[-1] == w[-2] and w[-1] not in "ls":
+        w = w[:-1]
+    if len(w) > 2 and w.endswith("e"):
+        w = w[:-1]
+    return w
+
+
+def word_segments(text):
+    """Content-word stems per segment; segments break at sentence ends, table cells, brackets, quotes and other vendors."""
+    t = DATE_RE.sub(" | ", text.replace("’", "'").replace("‘", "'"))
+    t = NUM_RE.sub(" ", t)
+    for v in OTHER_VENDORS + ("Scrapfly",):
+        t = t.replace(v, " | ")
+    t = t.lower()
+    for a, b in CONTRACTIONS:
+        t = t.replace(a, b)
+    t = re.sub(r"'s\b", "", t)
+    return [[(stem(w), w) for w in WORD_RE.findall(seg) if w not in STOP] for seg in BREAK_RE.split(t)]
+
+
+def scrapfly_sentences(units, record):
+    """What the site says about Scrapfly: sentences naming it (all of a unit that starts with it or sits under its
+    heading), the string literals and comments of its script entries, and its vendors.json note."""
+    for rel, kind, text in units:
+        if rel == "data/vendors.json":
+            continue
+        if kind == "script":
+            if text.lstrip().startswith("//"):
+                yield rel, kind, text.lstrip()[2:]
+            for m in re.finditer(r"'([^'\\]*)'|\"([^\"\\]*)\"", text):
+                s = m.group(1) or m.group(2) or ""
+                if len(s.split()) > 1:
+                    yield rel, kind, s
+            continue
+        whole = SCRAPFLY_SENT.match(text) or re.search(r"under '[^']*Scrapfly", kind)
+        for sent in re.split(r"(?<=[.;!?])\s+|\s*·\s*", text):   # a sources line's items are split at its dots
+            if whole or SCRAPFLY_SENT.search(sent):
+                yield rel, kind, sent
+    for sent in re.split(r"(?<=[.;!?])\s+", record.get("note", "")):
+        yield "data/vendors.json", "note", sent
+
+
+def base_text(rel):
+    """A file as it was at BASE, from the repository this script lives in ('' if it did not exist)."""
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r = subprocess.run(["git", "-C", repo, "show", f"{BASE}:{rel}"], capture_output=True, encoding="utf-8", timeout=60)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def base_sentences(rels):
+    units, record = [], {}
+    for rel in rels:
+        text = base_text(rel)
+        if not text:
+            continue
+        for kind, t in site_units.units_from_text(rel, text):
+            if site_units.is_scrapfly(kind, t):
+                units.append((rel, kind, t))
+    vj = base_text("data/vendors.json")
+    if vj:
+        record = next(v for v in json.loads(vj)["vendors"] if v.get("id") == "scrapfly")
+    return {(rel, sent) for rel, _, sent in scrapfly_sentences(units, record)}
+
+
+def cut(text, phrase):
+    """Replace a declared phrase, as whole words, by a segment break; return (new text, found)."""
+    pat = re.compile(r"(?<![A-Za-z])" + re.escape(phrase) + r"(?![A-Za-z])", re.I)
+    return pat.subn(" | ", text)[0], bool(pat.search(text))
+
+
+def check_wording(S, units, record, out):
+    page = S.a + "\n" + S.b
+    words, pairs = set(), set()
+    for seg in word_segments(page):
+        stems = [s for s, _ in seg]
+        words.update(stems)
+        pairs.update(zip(stems, stems[1:]))
+    flat = " ".join(page.split())
+    for site, saved in PARAPHRASES:
+        ok = " ".join(saved.split()) in flat
+        out.append(("PASS" if ok else "FAIL", "wording:paraphrase",
+                    f"site {site!r} restates the saved words {saved!r}" + ("" if ok else " (NOT ON THE PAGE)")))
+    sents = list(scrapfly_sentences(units, record))
+    base = base_sentences(sorted({rel for rel, _, _ in sents}))
+    used, nread, nsame = set(), 0, 0
+    for rel, kind, sent in sents:
+        if (rel, sent) in base:
+            nsame += 1
+            continue
+        nread += 1
+        rest = sent
+        for site, _ in tuple(PARAPHRASES) + tuple(SITE_WORDING):
+            rest, found = cut(rest, site)
+            if found:
+                used.add(site)
+        bad = []
+        for seg in word_segments(rest):   # (stem, the site's word); failures print the site's words
+            bad += [w for s, w in seg if s not in words]
+            bad += [f"{a[1]} {b[1]}" for a, b in zip(seg, seg[1:]) if (a[0], b[0]) not in pairs]
+        out.append(("FAIL" if bad else "PASS", "wording",
+                    (f"{rel} [{kind}]: not on the saved page: {bad}\n        sentence: {sent[:300]}" if bad else
+                     f"{rel}: {sent[:160]}")))
+    for site, _ in tuple(PARAPHRASES) + tuple(SITE_WORDING):
+        if site not in used:
+            out.append(("FAIL", "wording:stale", f"declared {site!r} is in no sentence this branch wrote"))
+    out.append(("PASS", "wording", f"{nread} Scrapfly sentences written by this branch read word by word against the saved "
+                f"page; {nsame} unchanged since {BASE[:7]} counted, not read"))
+
+
+def check_vendors(S, root, record, out):
     D = S.plans
     want = []
     for name in ("Discovery", "Pro", "Startup", "Enterprise"):
@@ -396,23 +583,19 @@ def check_vendors(S, root, record, out, base_text=None):
     for t in (str(S.dc), str(S.rendered), str(S.res), f"{S.fair[0]}%", n(S.fair[2]), str(S.fair[1])):
         take(left, t)
     out.append(("PASS" if not left else "FAIL", "vendors.json:note", f"unclassified figures in the note: {left}"))
-    # against main: only the Scrapfly record may differ (main is read from the repository this script lives in)
-    if base_text is None:
-        repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        base_text = subprocess.run(["git", "-C", repo, "show", "main:data/vendors.json"], capture_output=True, text=True,
-                                   check=True, timeout=60).stdout
+    # against BASE (main when ct-006 branched): only the Scrapfly record may differ
     with open(os.path.join(root, "data/vendors.json"), encoding="utf-8") as f:
         now = json.load(f)
-    base = json.loads(base_text)
+    base = json.loads(base_text("data/vendors.json"))
     same_top = {k: v for k, v in now.items() if k != "vendors"} == {k: v for k, v in base.items() if k != "vendors"}
     others_same = len(now["vendors"]) == len(base["vendors"]) and all(
         a == b for a, b in zip(now["vendors"], base["vendors"]) if a.get("id") != "scrapfly")
     out.append(("PASS" if same_top and others_same else "FAIL", "vendors.json:scope",
-                f"against main: top-level fields unchanged {same_top}; every other vendor record unchanged {others_same}"))
+                f"against {BASE[:7]}: top-level fields unchanged {same_top}; every other vendor record unchanged {others_same}"))
     old = next(v for v in base["vendors"] if v.get("id") == "scrapfly")
     changed = sorted(k for k in set(old) | set(record) if old.get(k) != record.get(k))
     out.append(("PASS" if set(changed) <= {"tiers", "verified", "note"} else "FAIL", "vendors.json:scope",
-                f"Scrapfly record fields changed against main: {changed}"))
+                f"Scrapfly record fields changed against {BASE[:7]}: {changed}"))
 
 
 def check_code(root, out, texts=None):
@@ -460,9 +643,13 @@ def run(root, plant=False, source=None):
                  for rel, k, t in units]
         units = [(rel, k, t + " Scrapfly adds 7 bonus credits." if t.startswith("ScraperAPI and ScrapingBee also list") else t)
                  for rel, k, t in units]
+        units = [(rel, k, t.replace("1,000 credits every month; the pricing page says",
+                                    "1,000 credits every month, with no time limit; the pricing page says")
+                  if rel == "web-scraping-apis-with-free-tier.html" else t) for rel, k, t in units]
         record["tiers"][0].update(overage_usd=5, overage_per=10000)
     R = rules(S)
     check_units(S, units, R, out)
+    check_wording(S, units, record, out)
     check_vendors(S, root, record, out)
     check_code(root, out, texts)
     return out, len(files), len(units), len(R)
@@ -482,8 +669,10 @@ def main():
     print(f"\nSUMMARY: {nfiles} published files, {nunits} Scrapfly units, {nrules} rules: {passes} pass, {notes} note, {len(fails)} fail")
     if plant:
         caught = [any("cheapest:table" == f[1] for f in fails), any("unclassified figures ['7']" in f[2] for f in fails),
-                  any(f[1] == "vendors.json:tiers" for f in fails)]
-        print(f"PLANT: {sum(caught)} of 3 planted errors caught (free plan 'a month' dropped, unclassified figure, Discovery overage)")
+                  any(f[1] == "vendors.json:tiers" for f in fails),
+                  any(f[1] == "wording" and "'time limit'" in f[2] for f in fails)]
+        print(f"PLANT: {sum(caught)} of 4 planted errors caught (free plan 'a month' dropped, unclassified figure, "
+              f"Discovery overage, 'with no time limit' back in the free-tier row)")
     sys.exit(1 if fails else 0)
 
 

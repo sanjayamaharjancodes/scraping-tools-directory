@@ -122,9 +122,11 @@ def script_entries(body):
 
 
 def units_of(root, rel):
-    path = os.path.join(root, rel)
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
+    with open(os.path.join(root, rel), encoding="utf-8") as f:
+        return units_from_text(rel, f.read())
+
+
+def units_from_text(rel, text):
     if rel.endswith(".html"):
         p = Units()
         p.feed(text)

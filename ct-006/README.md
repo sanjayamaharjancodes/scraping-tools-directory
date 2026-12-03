@@ -44,10 +44,23 @@ on the home page) are not on the pricing page and were not re-checked.
 
 - `python -I ct-006/check_scrapfly.py .`: expected values are read from the saved source and derived figures are
   recomputed. Every Scrapfly unit on the published site is covered, and every number in it is accounted for.
-  Result: 54 units, 42 rules, 115 pass, 2 notes (1MB, 3MB), 0 fail, exit 0. One of the passes asserts that only
+  Result: 54 units, 42 rules, 160 pass, 2 notes (1MB, 3MB), 0 fail, exit 0. One of the passes asserts that only
   Scrapfly's rows in the cost-per-1,000 calculator carry an extra-credit rate, so the new cap condition touches no
   other vendor.
-- `--plant`: 3 of 3 planted errors caught, exit 1. On main's pages (`--source` with the same file): 42 fails, exit 1.
+- Wording rule (added in the manager's rework): every Scrapfly sentence this branch adds or rewords is checked against
+  the saved page. A sentence counts as rewritten when it differs from 85925d9, main when ct-006 branched, which stays
+  fixed after a merge.
+  - **What it checks:** each content word, and each pair of adjacent content words, must occur on the page. A
+    hyphenated word stays whole, so the page's "time-limited" does not supply "time limit".
+  - **Allowed exceptions:** 20 declared paraphrases, each the shortest site clause next to the saved words it
+    restates (the check finds those words on the page), and 10 pieces of the site's own wording (citations,
+    attributions, the free-tier page's note about itself, other vendors' clauses).
+  - **Result:** 24 sentences read, all pass; 53 sentences unchanged since 85925d9 are counted, not read.
+  - **Limit:** it reads words, not meaning. "No" and "not" are stop words, so a flipped negation is caught by the
+    exact claim texts, not by this rule.
+- `--plant`: 4 of 4 planted errors caught, exit 1. The fourth puts "with no time limit" back in the free-tier row, and
+  the wording rule fails it on its own line: "not on the saved page: ['time limit']". On main's pages (`--source` with
+  the same file): 72 fails, exit 1 (the 42 before, plus 30 wording-rule fails, its declarations matching nothing there).
 - `node ct-006/calc_probe.mjs <page>` runs the cost-per-1,000 calculator against a stubbed page. Main and this branch
   print the same Scrapfly price at every volume up to Enterprise's cap (8,250,000 credits). Above it, at 9,000,000
   and 12,000,000 basic and 1,500,000 rendered, main showed "Enterprise + overage", which the page does not allow by
@@ -98,3 +111,15 @@ pricing page alone, and only Scrapfly's lines and citations changed.
 Left as they are: "by default" in the home page sentence that cites the billing docs, which the pricing page itself
 supports and points to; the free-tier page's 11 Nov hero stamp, which its note box explains; and ScraperAPI's renewal
 wording, which is another vendor's line.
+
+## Manager rework, round 1
+
+The manager accepted everything else. Two changes followed:
+- **"with no time limit" dropped** from the free-tier row's "Ongoing" cell, as instructed. The page's own words are the
+  FAQ's "Is the free tier time-limited? No." (lines 783 and 911 of the saved text); a search for "time limit" misses
+  them because of the hyphen. This reverses the round-1 "Restored" above; the manager can put it back.
+- **Wording rule added** to `check_scrapfly.py` (see Checks), with its own planted case. The vendors.json scope check
+  now also compares against 85925d9 rather than `main`, for the same reason: after a merge, `main` already holds
+  these changes.
+
+The reviewers' PASS verdicts predate this three-word deletion.
