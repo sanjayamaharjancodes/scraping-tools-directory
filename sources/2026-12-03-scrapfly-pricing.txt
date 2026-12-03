@@ -1,0 +1,914 @@
+Scrapfly pricing, saved for ct-006 (Linear SAN-206): the source for every Scrapfly line corrected on 3 Dec 2026.
+Fetched 2026-12-03 00:48 UTC with curl, no account, no login.
+  https://scrapfly.io/pricing     sha256 99e0b364c774fd60e6f7733c27f283089515a31c3b537eae0eaf0a32e87b4028
+  https://scrapfly.io/pricing.md  sha256 50fb27985474c0c929e8e1121c1c8d866c8c2398aef433bf79b1b61b43d237e3
+Made by ct-006/extract_source.py. Part A is the Markdown version as served. Part B is the HTML page's
+visible text, one text run per line, then the questions and answers in its JSON-LD.
+This file is vendor text kept as evidence; it is not published on the site (see _config.yml).
+
+=== PART A: https://scrapfly.io/pricing.md ===
+# Scrapfly Pricing
+
+> Scrapfly's monthly, usage-based prices in USD. The human-readable pricing page is https://scrapfly.io/pricing.
+
+## What you pay for
+
+Scrapfly bills in **API credits**. One API key gives you access to every product on the same credit balance:
+
+- **Web Scraping API**, managed proxies + Unblocker (formerly ASP)
+- **Cloud Browser**, remote Chromium pool driven by Playwright / Puppeteer / CDP
+- **Screenshot API**, full-page, element, and viewport screenshots
+- **Extraction API**, LLM-driven structured extraction (prompt + JSON schema)
+- **Crawler API**, site-wide traversal with policy and budget controls
+
+## Credit cost per request
+
+| Request                     | API credits                                                                                                   |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| Scrape on a datacenter IP   | 1                                                                                                             |
+| Scrape on a residential IP  | 25, instead of the 1 of a datacenter IP                                                                       |
+| JavaScript rendering        | +5                                                                                                            |
+| Unblocker                   | no flat fee: a protected target can add its own fee and move the request to residential proxies and a browser |
+| Screenshot (Screenshot API) | 60 by default, your plan sets the amount                                                                      |
+
+A rendered scrape costs 6 credits on a datacenter IP, 30 on a residential IP. Estimator at https://scrapfly.io/pricing#estimator.
+
+On a residential IP the Unblocker base cost is 25 credits without rendering or 30 with rendering, before target fees or captcha solves.
+For example, 10,000 pages that each need residential and rendering at that base rate cost 300,000 credits, about $30.00 at the Pro plan's included-credit rate.
+
+In [Scrapeway's November 2026 benchmark](https://scrapeway.com/web-scraping-api/scrapfly), Scrapfly cost $3.03 per 1,000 successful requests across 15 targets. The cost depends on the target and configuration.
+
+- **Cloud Browser:** 1 credit per 30 seconds, plus bandwidth. Each session costs at least 5 credits.
+- **Extraction:** 1 credit per template extraction or 5 for an AI prompt or model, with extra credits for larger documents.
+- **Crawler:** 1 credit per page on a datacenter IP or 25 on a residential IP. Rendering adds 5 credits per page.
+
+## Cap the cost of one request
+
+With `unblocker=true` (or its legacy `asp=true` alias), set `cost_budget` to the most one scrape may cost in API credits. A scrape the budget cannot pay fails with `ERR::SCRAPE::COST_BUDGET_LIMIT` (HTTP 422). If the request is refused before reaching the website, the scrape is free. The budget excludes response bandwidth. Details at https://scrapfly.io/docs/scrape-api/billing#manage-spending.
+
+## Free tier
+
+- **1,000 API credits every month**, renewed each month; unused credits do not roll over
+- No credit card required
+- Discovery, hobby, and evaluation use cases
+
+## Plans
+
+| Plan       |       Monthly base | Included credits | Extra credits (per 10k) | Concurrency | Overflow      |
+| :--------- | -----------------: | ---------------: | ----------------------: | ----------: | :------------ |
+| Free       |                 $0 |            1,000 |             not allowed |           5 | quota cap     |
+| Discovery  |                $30 |          200,000 |             not allowed |           5 | quota cap     |
+| Pro        |               $100 |        1,000,000 |                   $3.50 |          20 | pay-as-you-go |
+| Startup    |               $250 |        2,500,000 |                   $2.00 |          50 | pay-as-you-go |
+| Enterprise |               $500 |        5,500,000 |                   $1.20 |         100 | pay-as-you-go |
+| Custom     | $1,200 to $30,000+ |       negotiated |              negotiated |  negotiated | pay-as-you-go |
+
+Above 5,500,000 included credits a month, Custom plans start at $1,200/mo.
+
+## Running out of credits
+
+- **Free and Discovery** stop at their quota: calls are refused until the next billing period, or an upgrade.
+- **Pro, Startup and Enterprise** switch to pay-as-you-go at the plan's extra rate per 10k credits once the included credits are consumed.
+- Pay-as-you-go is capped at **50% of the monthly quota** by default. Past that, the account is suspended and API requests are refused until renewal or upgrade. The dashboard's billing section stays available.
+- Custom plans have no such cap. Accounts with prepaid extra usage are limited by their account balance instead.
+- For a temporary usage spike, contact support to request a prepaid exception. Support reviews the request and sets the required deposit.
+- Pay-as-you-go can be turned off or given a budget per project.
+- Details: https://scrapfly.io/docs/billing#extra-usage-limit-and-suspension
+
+## Failed scrapes
+
+- Failed scrapes are not billed (Scrape Failed Protection), except a captcha whose solve has started (below): a website answer of 403, 429 or 5xx, for example.
+- A website answer with an excluded status code, such as 404 or 410, is billed as a regular scrape.
+- If a scrape succeeds and its extraction fails, the scrape is billed as a scrape and the extraction is not.
+- A captcha whose solve has started (a solve_captcha step's or the Unblocker's) is billed its price, $0.001575 to $0.0039 ($1.575 to $3.90 / 1K), 11 to 51 credits by plan, however the scrape ends.
+- Fair use: when 30% or more of an account's scrapes over the last 24 hours (on at least 1,000 scrapes) are blocked by the website without the Unblocker, failed scrapes are billed. The rate divides blocks without an attributed Unblocker shield or Unblocker error by all scrapes. The traffic is checked again 30 days later and the protection comes back once it is under that rate. A protection our team disabled by hand stays disabled until our team enables it again.
+- Details: https://scrapfly.io/docs/scrape-api/billing#fairness
+
+## Plan limits (resource caps)
+
+| Resource              | Discovery | Pro | Startup | Enterprise |
+| :-------------------- | --------: | ---: | ------: | ---------: |
+| Projects              |         2 |   5 |      15 |         50 |
+| Schedules             |         5 | 100 |     200 |        500 |
+| Proxy pools           |         5 |  10 |      50 |        100 |
+| Webhooks              |         5 |  10 |      20 |         50 |
+| Extraction templates  |        10 |  15 |      50 |        100 |
+| Datastores            |         5 |   5 |      10 |         50 |
+| Log retention (weeks) |         1 |   2 |       3 |          4 |
+
+## Discounts
+
+- **Annual billing:** 2 months free (16% off) when paid annually
+- **Custom contracts:** committed-volume pricing from $1,200/mo upward, negotiated per use case
+
+## SLA & support
+
+- **All plans:** community support via docs and email
+- **Pro+:** priority email support
+- **Custom:** dedicated technical contact, custom integration work
+- We do **not** publish a contractual uptime or response-time SLA. Custom contracts include MSA, DPA, BAA, and HIPAA on request.
+
+## Compliance & legal
+
+- SOC 2 Type II
+- ISO/IEC 27001
+- HIPAA, BAA available on Custom plans
+- GDPR, DPA available for all paid plans
+- See https://trust.scrapfly.io for the full report library
+
+## Buy / start
+
+- **Self-serve signup:** https://scrapfly.io/register (free credits, no card)
+- **Plan selector:** https://scrapfly.io/pricing
+- **Sales (Custom tier):** sales@scrapfly.io
+- **Billing changes:** dashboard → Account → Subscription
+- **Pay-as-you-go invoicing:** monthly, on the 1st of the following month
+
+## API endpoints relevant to billing
+
+- `GET https://api.scrapfly.io/account`, current plan, included credits, used credits, extra rate, concurrency
+- `GET https://api.scrapfly.io/scrape?cost=true&...`, cost estimation for a given scrape configuration without executing it
+
+## Billing per product
+
+- Account billing (plans, pay-as-you-go, suspension, refunds): https://scrapfly.io/docs/billing
+- Web Scraping API: https://scrapfly.io/docs/scrape-api/billing
+- Cloud Browser: https://scrapfly.io/docs/cloud-browser-api/billing
+- Screenshot API: https://scrapfly.io/docs/screenshot-api/billing
+- Extraction API: https://scrapfly.io/docs/extraction-api/billing
+- Crawler API: https://scrapfly.io/docs/crawler-api/billing
+
+## SDKs and integrations
+
+- Python SDK: https://scrapfly.io/docs/sdk/python
+- TypeScript SDK: https://scrapfly.io/docs/sdk/typescript
+- Go SDK: https://scrapfly.io/docs/sdk/golang
+- Rust SDK: https://scrapfly.io/docs/sdk/rust
+- MCP server setup: https://scrapfly.io/docs/mcp/getting-started
+- Integrations (no-code tools and libraries): https://scrapfly.io/docs/integration/getting-started
+
+## Resources
+
+- HTML pricing page: https://scrapfly.io/pricing
+- Cost estimator (interactive): https://scrapfly.io/pricing#estimator
+- Error catalog: https://scrapfly.io/api_errors.json
+- Docs: https://scrapfly.io/docs
+- Status: https://scrapfly.statuspage.io/
+
+Generated from the same plan data as https://scrapfly.io/pricing. Last updated 2026-11-26.
+
+=== PART B: https://scrapfly.io/pricing (visible text) ===
+Scrapfly Pricing: Web Scraping API Plans, 1,000 Free Credits
+Products
+▼
+All products
+Core APIs
+Platform & Tools
+SDKs & Integrations
+New to Scrapfly?
+Start with the Web Scraping API
+Web Scraping API
+Web data at scale
+Cloud Browser API
+Remote browser sessions
+Crawler API
+Full-site crawls
+Data Extraction API
+Structured data from public pages
+Screenshot API
+Full-page captures
+Pricing
+Developer Docs
+Status
+Web Scraping API
+One HTTP call returns public pages rendered, structured, complete.
+In the docs
+Getting started
+Unblocker
+JavaScript rendering
+Proxies
+Data extraction
+Webhooks
+SDKs
+Python
+TypeScript
+Golang
+Rust
+PHP
+Scrapy
+Explore
+Web Scraping API
+Read the docs
+of Web Scraping API
+Cloud Browser API
+Remote managed Chromium you drive over CDP.
+In the docs
+Getting started
+Session resume
+Human-in-the-loop
+Unblock API
+Captcha solver
+Debug mode
+Works with
+Playwright
+Puppeteer
+Selenium
+Stagehand
+Browser Use
+MCP
+Explore
+Cloud Browser API
+Read the docs
+of Cloud Browser API
+Crawler API
+Crawl an entire site with one job.
+In the docs
+Getting started
+URL sources
+Results
+WARC format
+Extraction rules
+Webhooks
+SDKs
+Python
+TypeScript
+Golang
+Rust
+Explore
+Crawler API
+Read the docs
+of Crawler API
+Data Extraction API
+Turn raw HTML into structured JSON.
+In the docs
+Getting started
+LLM prompts
+Automatic extraction
+Templates
+Webhooks
+Errors
+SDKs
+Python
+TypeScript
+Golang
+Rust
+Explore
+Data Extraction API
+Read the docs
+of Data Extraction API
+Screenshot API
+Pixel-perfect captures of public pages.
+In the docs
+Getting started
+Scheduled captures
+Webhooks
+Accessibility
+Billing
+Errors
+SDKs
+Python
+TypeScript
+Golang
+Rust
+Explore
+Screenshot API
+Read the docs
+of Screenshot API
+AI Browser Agent
+NEW
+Your AI agent on a stealth browser
+MCP Server
+AI agents connected to the web
+Scrapfly CLI
+Agentic command line
+Proxy Saver
+Smart proxy reuse
+Pricing
+Developer Docs
+Status
+AI Browser Agent
+NEW
+Run your own AI agent on a Scrapfly stealth cloud browser.
+In the docs
+Getting started
+Agent browser
+Human in the loop
+CDP reference
+Works with
+Browser Use
+Stagehand
+Playwright
+Puppeteer
+Explore
+AI Browser Agent
+Read the docs
+of AI Browser Agent
+MCP Server
+Hosted MCP. One URL, every agent stack.
+In the docs
+Getting started
+Tools
+Integrations
+Authentication
+Examples
+FAQ
+Works with
+Claude Code
+Cursor
+Windsurf
+VS Code
+Explore
+MCP Server
+Read the docs
+of MCP Server
+Scrapfly CLI
+Agentic scraping from your terminal.
+In the docs
+Install
+Commands
+Authentication
+Agent mode
+MCP
+GitHub Actions
+Explore
+Scrapfly CLI
+Read the docs
+of Scrapfly CLI
+Proxy Saver
+Wrap your proxy bill, save bandwidth.
+In the docs
+Getting started
+Optimizations
+Fingerprints
+Protocols
+Certificates
+Billing
+Explore
+Proxy Saver
+Read the docs
+of Proxy Saver
+SDKs
+Python SDK
+TypeScript SDK
+Golang SDK
+Rust SDK
+PHP SDK
+Scrapy SDK
+Scrapfly CLI
+No-Code Platforms
+Zapier
+Make
+n8n
+LLM & RAG Apps
+LlamaIndex
+LangChain
+CrewAI
+All integrations
+Pricing
+Developer Docs
+Status
+Scrapers
+▼
+All 33 scraper pages
+Search & SEO
+7
+Google Search
+Google News
+Google Maps
+Google Play
+Bing
+Google Jobs
+Google Flights
+eCommerce
+6
+Amazon
+eBay
+Walmart
+Best Buy
+Etsy
+Allegro
+Social Media
+7
+Facebook
+YouTube
+X (Twitter)
+TikTok
+Reddit
+Threads
+LinkedIn
+Real Estate
+5
+Zillow
+Redfin
+Zoopla
+Idealista
+Rightmove
+Travel & Hotels
+3
+Booking.com
+Skyscanner
+Tripadvisor
+Jobs
+2
+Glassdoor
+Indeed
+Company & Reviews
+3
+Yelp
+Crunchbase
+G2
+Scraper APIs by website
+One page per site: the data you get, the request that returns it, and real sample output.
+All 33 scraper pages
+Solutions
+▼
+All use cases
+By Challenge
+By Target
+By Industry
+JS Rendering
+Pages that need a browser to show
+Browser Actions
+Click, fill and scroll before the scrape
+Geo-targeting
+Proxy pools and the country of a request
+Manage Proxies
+Your own proxies, through Proxy Saver
+Sessions & Cookies
+Keep a login across requests
+CAPTCHAs
+The captcha solver of the Cloud Browser
+Slow Pages
+Timeouts and how long a scrape waits
+Data Extraction
+Structured data out of each page
+Real Estate
+Idealista
+Immoscout24
+Realtor
+Redfin
+Zillow
+Zoopla
+eCommerce
+Aliexpress
+Amazon
+eBay
+Etsy
+Leboncoin
+Walmart
+Social Media
+Instagram
+Reddit
+TikTok
+Twitter
+YouTube
+Company & Reviews
+Crunchbase
+G2
+YellowPages
+Yelp
+Zoominfo
+Jobs
+Glassdoor
+Indeed
+LinkedIn
+Search & SEO
+Bing
+Google Search
+Similarweb
+Fashion
+Nordstrom
+StockX
+Travel & Hotels
+Booking
+Tripadvisor
+AI Training
+Images, videos & user generated content
+Compliance
+Validate compliance and security
+eCommerce
+Products, reviews & brand awareness
+Financial Services
+Stock, shipping & financial data
+Fraud Detection
+Detect fraud & counterfeit activity
+Jobs Data
+Job listings, salaries & career data
+Lead Generation
+Profiles & contact details
+Logistics
+Shipping, tracking & container prices
+News & Media
+Articles, headlines & news feeds
+Real Estate
+Property listings & market data
+SERP & SEO
+Search results & keywords
+Social Media
+Profiles, posts & engagement
+Travel
+Hotels, reviews & prices
+Resources
+▼
+All docs
+Build
+API Documentation
+Complete API reference
+Proxy Documentation
+Datacenter & residential proxies
+Scrapfly Scrapers
+Production-ready scrapers on GitHub
+Free Tools
+JA3, CSS, XPath tools
+Learn
+Free
+Blog
+Latest guides and insights
+Web Scraping Academy
+Learn from scratch
+Knowledge Base
+FAQ and answers
+SDKs
+Python
+TypeScript
+Golang
+Rust
+PHP
+Scrapy
+CLI
+Platform
+Status
+Pricing
+Why Us?
+Pricing
+Sign up
+Login
+PRICING
+From prototype to production agentic workloads.
+Usage-based. One API key across every Scrapfly product. 1,000 free credits, no credit card.
+4.8/5 from 248 reviews
+FREE
+1,000 credits every month.
+Every product, no credit card. The Free plan renews them each month, for prototypes and smoke tests.
+Get Free Key
+// DISCOVERY
+$30
+/mo
+$0.15 per 1k credits, prepaid
+200,000 API credits / month
+5 concurrent requests
+1 week log retention
+No pay-as-you-go
+Solo account
+Basic Support
+Start Free
+// PRO
+$100
+/mo
+$0.10 per 1k credits, prepaid
+1,000,000 API credits / month
+20 concurrent requests
+2 weeks log retention
+Extra at
+$3.50
+/ 10k
+Solo account
+Standard Support
+Start Free
+MOST POPULAR
+// STARTUP
+$250
+/mo
+$0.10 per 1k credits, prepaid
+2,500,000 API credits / month
+50 concurrent requests
+3 weeks log retention
+Extra at
+$2.00
+/ 10k
+Team management
+Standard Support
+Start Free
+// ENTERPRISE
+$500
+/mo
+$0.09 per 1k credits, prepaid
+5,500,000 API credits / month
+100 concurrent requests
+4 weeks log retention
+Extra at
+$1.20
+/ 10k
+Team management
+Premium Support
+Start Free
+// CUSTOM
+Custom
+Negotiated volume contract
+Unlimited credits negotiated
+Committed concurrency
+Custom log retention
+MSA, DPA, BAA, HIPAA
+Dedicated residential pools
+Premium 24/7 support
+Talk to Sales
+1,000free credits every month
+75+proxy countries
+SOC 2Type II, ISO 27001, HIPAA, GDPR
+15B+requests / month
+COVERAGE
+Every product, every plan.
+Volume scales. Feature access never gates. Pay for credits consumed, not seats or products.
+One Key. Every Scrapfly API.
+Same credit pool spans five APIs. Pick the tool per request, a simple HTTP scrape costs 1 credit, a full managed browser session costs more. No contracts to switch products.
+5APIs in one key
+unblocker=Trueone flag automates browsers, proxies, retries
+1,000free credits to evaluate
+0charges on failed scrapes
+What a Credit Buys
+Credits scale with request cost. Simple HTTP on a datacenter IP is 1 credit; browser rendering adds to it, a residential IP costs more in its place, and a screenshot has its own price. See the
+full matrix in the docs
+.
+1 credit
+HTTP scrape on datacenter IP
++5 credits
+JS rendering
+25 credits
+residential proxies, instead of the 1-credit datacenter base
+No flat fee
+Unblocker: a protected target can add its own fee and move the request to residential proxies and a browser, and a captcha it solves for you costs $0.001575 to $0.0039 ($1.575 to $3.90 / 1K), 11 to 51 credits by plan, however the solve ends once started
+60 credits
+screenshot capture by default, your plan sets the amount
+Failed scrape
+$0 under
+Scrape Failed Protection
+Failed extraction
+the scrape is billed, the extraction is not
+Predictable Billing
+Discovery caps on quota, your bill is fixed. Pro, Startup, and Enterprise add pay-as-you-go overflow at the plan's per-10k rate, up to 50% of the monthly quota by default.
+Pay-as-you-go from Pro up auto-activated on quota exhaustion, same SLA
+Failed scrapes are free except a captcha whose solve has started; a failed extraction bills its scrape, not the extraction
+Downgrade, cancel anytime changes apply at end of billing period
+Free Tier
+1,000 credits every month. No credit card, every product usable, for prototypes and smoke tests.
+Get free key →
+Every Plan Includes
+Volume is the only thing that scales across plans. Feature access is flat.
+All 5 APIs
+Unblocker (formerly ASP)
+75+ countries
+JS rendering
+Residential proxies
+SDK: Py / TS / Go / Rust
+Enterprise Extras
+MSA, DPA, BAA, HIPAA, dedicated residential pools, committed concurrency, premium 24/7 support. SOC 2 Type II, ISO 27001, GDPR.
+Talk to sales →
+Which Plan Fits
+The grid tracks four usage envelopes. Pick by monthly credit consumption, not feature access.
+Under 200k credits / mo
+Discovery, prototypes, internal tools
+200k – 1M credits / mo
+Pro, production jobs, small teams
+1M – 5M credits / mo
+Startup, agentic systems, serious traffic
+Over 5M credits / mo
+Enterprise, MSA, DPA, BAA, HIPAA, dedicated pools
+Spiky / unpredictable
+Pro or above (pay-as-you-go overflow)
+Audited, Certified, Contractable
+Every plan runs on the same audited infrastructure. AI training pipelines, LLM grounding, SERP-at-scale, and enterprise workloads all share one control plane.
+Pay on success for scrapes. Failed scrapes are free.
+A request the website blocks or fails (for example, a 403, 429 or 5xx response) costs nothing under Scrape Failed Protection. Responses such as 404 or 410 are billed as regular scrapes. A captcha solve is billed once started. A
+fair-use rule
+applies to accounts with high block rates.
+Cap the cost of one request
+With unblocker=true (or its legacy asp=true alias), set cost_budget to the most one scrape may cost in API credits. A scrape the budget cannot pay fails with ERR::SCRAPE::COST_BUDGET_LIMIT (HTTP 422). If the request is refused before reaching the website, the scrape is free. The budget excludes response bandwidth.
+See the cost budget parameter
+.
+ESTIMATOR
+Price your workload.
+Drag the slider to your expected monthly credit consumption. The plan card on the right updates live.
+// API credits per month
+200
+40k
+500k
+2.5M
+5M
+6M+
+// credits per scrape · click to adjust
+1 HTTP · datacenter
+5 + browser
+25 residential
+60 screenshot
+// CUSTOM · 6M+ CREDITS / MO You're past the self-serve ceiling.
+At this volume the effective per-credit rate keeps dropping. Custom contracts at Scrapfly start at $1.2k/mo and scale to $30k+/mo — same API, same compliance, dedicated infrastructure.
+Committed concurrency — reserved capacity on dedicated workers, no shared throttle.
+Dedicated residential pools — isolated IP space, sized to your geography mix.
+MSA, DPA, BAA & HIPAA — SOC 2 Type II + ISO 27001 + GDPR, ready for procurement.
+Premium 24/7 support — named engineer, Slack channel, SLA on response.
+Talk to Sales
+Typical first-contract close in under 7 days. No annual lock-in required.
+On Pro and up, overflow switches to pay-as-you-go, up to 50% of the monthly quota by default. Discovery caps on quota.
+SETUP
+From signup to first scrape in under a minute.
+Four steps. No credit card.
+// STEP 1
+Sign up
+Free key, 1,000 credits, no card required.
+// STEP 2
+Install an SDK
+Python, TypeScript, Go, or Rust. Or call HTTP directly.
+// STEP 3
+Scrape
+Three lines of code, unblocker=True handles the rest.
+// STEP 4
+Upgrade when ready
+One click from the dashboard. No migration, same key.
+PROOF
+One API key, five products, four SDKs.
+Switch languages to run the same request with unblocker=true. The response excerpt shows what this scrape cost in context.cost.
+One flag — browsers, proxies, and retries managed automatically. See the full
+Unblocker coverage catalog
+.
+Python TypeScript Go Rust
+from scrapfly import ScrapeConfig, ScrapflyClient, ScrapeApiResponse client = ScrapflyClient(key="API KEY") api_response: ScrapeApiResponse = client.scrape( ScrapeConfig( url='https://httpbin.dev/html', # enable the Scrapfly Unblocker unblocker=True ) ) print(api_response.result) import { ScrapflyClient, ScrapeConfig } from 'jsr:@scrapfly/scrapfly-sdk'; const client = new ScrapflyClient({ key: "API KEY" }); let api_result = await client.scrape( new ScrapeConfig({ url: 'https://httpbin.dev/html', // enable the Scrapfly Unblocker unblocker: true, }) ); console.log(api_result.result); package main import ( "fmt" "github.com/scrapfly/go-scrapfly" ) func main() { client, _ := scrapfly.New("API KEY") result, _ := client.Scrape(&scrapfly.ScrapeConfig{ URL: "https://httpbin.dev/html", // enable the Scrapfly Unblocker Unblocker: scrapfly.BoolPtr(true), }) fmt.Println(result.Result.Content) } use scrapfly_sdk::{Client, ScrapeConfig}; #[tokio::main] async fn main() -> Result<(), Box<dyn std::error::Error>> { let client = Client::builder().api_key("API KEY").build()?; let cfg = ScrapeConfig::builder("https://httpbin.dev/html") // enable the Scrapfly Unblocker .unblocker(true) .build()?; let result = client.scrape(&cfg).await?; println!("{}", result.result.content); Ok(()) }
+// RESPONSE
+json
+{ "result": { "status_code": 200, "success": true, "url": "https://httpbin.dev/html", "content_type": "text/html; charset=utf-8" }, "context": { "cost": { "details": [ { "amount": 1, "code": "PROXY_DATACENTER_NETWORK", "description": "Proxy Network (Datacenter)" } ], "total": 1 } } }
+Python SDK docs →
+TypeScript SDK docs →
+Go SDK docs →
+Rust SDK docs →
+Get Free API Key
+See the Unblocker coverage catalog
+// INTEGRATIONS
+Works with what you already use
+Same pricing, every integration. No per-platform surcharge, no seat fees, same credit pool across all of them.
+No-code automation
+Zapier
+Make
+n8n
+Agent skills
+OpenClaw
+LLM & RAG frameworks
+LlamaIndex
+LangChain
+CrewAI
+First-class SDKs
+Python
+pip install scrapfly-sdk
+TypeScript
+Node, Deno, Bun
+Go
+go get github.com/scrapfly/go-scrapfly
+Rust
+cargo add scrapfly-sdk
+Scrapy
+Full-feature extension
+See all integrations
+FAQ
+Frequently Asked Questions
+What is an API credit?
+One scrape costs a variable number of credits depending on the configuration. HTTP scrape on a datacenter IP is 1 credit; adding browser rendering or residential proxies increases the cost. See the credit-cost table above, or the
+full matrix in the docs
+.
+What happens when I hit my monthly quota?
+From Pro and up, you switch to pay-as-you-go at the per-10k-credit rate on your plan, up to 50% of your monthly quota by default: past that, the account is suspended until the renewal unless you upgrade (
+billing docs
+). Discovery caps on quota for a predictable bill; upgrade to Pro from the dashboard if you need overflow. If pay-as-you-go consistently makes the next plan up cheaper, upgrade in one click.
+Can I change or cancel my subscription?
+Yes. Upgrade, downgrade, or cancel any time from the dashboard. Downgrade and cancel take effect at the end of the current billing period, so you get every credit you paid for.
+Do unused credits roll over?
+No. Quotas reset at renewal, on every plan, the Free plan included. The exception is an upgrade: the unused credits of the plan you leave are added to the quota of the new one, except when you leave the Free plan or move to a custom plan.
+Is the free tier time-limited?
+No. The Free plan gives 1,000 credits every month, no card required, every product usable. The credits renew each month and do not roll over. Keep the free key for smoke tests and prototypes.
+Do you offer custom or enterprise plans?
+Yes, above 5.5M credits per month. Custom plans include volume discounts, dedicated proxy pools, committed concurrency, premium support, and a signed DPA.
+Contact sales
+.
+//
+GET STARTED
+From 1,000 free credits to
+$30k+ enterprise contracts
+.
+Same API, same Unblocker engine, same compliance stack. Prototype on the free tier, scale to production agentic workloads, sign an MSA when procurement asks.
+Billing docs
+Unblocker catalog
+SDK: Python
+SDK: TypeScript
+Trust center
+Talk to sales
+Get Free API Key
+Talk to Sales
+[ COMPLIANCE ]
+Data collection APIs for developers. Scrape, capture, and extract public web data with battle-tested tools that scale.
+// COMPANY
+Products
+About Us
+Careers
+Why Scrapfly?
+Pricing
+Status
+// RESOURCES
+API Docs
+Academy
+Blog
+Glossary
+Topics
+Tools
+Scrapers
+FAQ
+Alternatives
+// LEGAL
+Terms of Service
+Privacy Policy
+DPA
+KYC
+Compliance
+// Scraper APIs
+Search & SEO
+Google Search
+Google News
+Google Maps
+Google Play
+Bing
+Google Jobs
+Google Flights
+eCommerce
+Amazon
+eBay
+Walmart
+Best Buy
+Etsy
+Allegro
+Social Media
+Facebook
+YouTube
+X (Twitter)
+TikTok
+Reddit
+Threads
+LinkedIn
+Real Estate
+Zillow
+Redfin
+Zoopla
+Idealista
+Rightmove
+Travel & Hotels
+Booking.com
+Skyscanner
+Tripadvisor
+Jobs
+Glassdoor
+Indeed
+Company & Reviews
+Yelp
+Crunchbase
+G2
+All 33 scraper pages
+// INTEGRATIONS
+Zapier
+Make
+N8n
+LlamaIndex
+LangChain
+CrewAI
+// LEARN WEB SCRAPING
+Python
+NodeJS
+PHP
+Ruby
+Scrapy
+Puppeteer
+// USE CASES
+AI Training
+eCommerce
+Real Estate
+Finance
+SERP & SEO
+Travel
+// POPULAR TOOLS
+cURL to Python
+JA3 Fingerprint
+HTTP2 Fingerprint
+Selector Tester
+// © 2026 Scrapfly. The Web Scraping API For Developers.
+Is Web Scraping Legal?
+•
+Open Source Scrapers
+×
+
+=== PART B, JSON-LD questions and answers on the same page ===
+Q: What is an API credit?
+A: One scrape costs a variable number of credits depending on the configuration. HTTP scrape on a datacenter IP is 1 credit; adding browser rendering or residential proxies increases the cost. See the credit-cost table above, or the <a href="/docs/billing">full matrix in the docs</a>.
+Q: What happens when I hit my monthly quota?
+A: From Pro and up, you switch to pay-as-you-go at the per-10k-credit rate on your plan, up to 50% of your monthly quota by default: past that, the account is suspended until the renewal unless you upgrade (<a href="/docs/billing#extra-usage-limit-and-suspension">billing docs</a>). Discovery caps on quota for a predictable bill; upgrade to Pro from the dashboard if you need overflow. If pay-as-you-go consistently makes the next plan up cheaper, upgrade in one click.
+Q: Can I change or cancel my subscription?
+A: Yes. Upgrade, downgrade, or cancel any time from the dashboard. Downgrade and cancel take effect at the end of the current billing period, so you get every credit you paid for.
+Q: Do unused credits roll over?
+A: No. Quotas reset at renewal, on every plan, the Free plan included. The exception is an upgrade: the unused credits of the plan you leave are added to the quota of the new one, except when you leave the Free plan or move to a custom plan.
+Q: Is the free tier time-limited?
+A: No. The Free plan gives 1,000 credits every month, no card required, every product usable. The credits renew each month and do not roll over. Keep the free key for smoke tests and prototypes.
+Q: Do you offer custom or enterprise plans?
+A: Yes, above 5.5M credits per month. Custom plans include volume discounts, dedicated proxy pools, committed concurrency, premium support, and a signed DPA. <a href="mailto:sales@scrapfly.io?subject=Custom%20Plan%20Request">Contact sales</a>.
