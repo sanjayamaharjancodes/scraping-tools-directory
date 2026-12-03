@@ -72,4 +72,5 @@ The changes made after the review went back to the same reviewer as a diff. Verd
 other five. The shortened cheapest-page sentence ("does not bill failed scrapes unless a captcha solve has started")
 implied that the scrape itself is billed, but the page bills only the captcha. It now reads, in the reviewer's
 wording, "Scrapfly bills a captcha solve once started, but not failed scrapes unless 30% or more of your scrapes over
-24 hours (minimum 1,000) are blocked without its Unblocker."
+24 hours (minimum 1,000) are blocked without its Unblocker." Final check of that line: PASS (only the Scrapfly
+sentence changed, and all four fairness conditions are kept).
