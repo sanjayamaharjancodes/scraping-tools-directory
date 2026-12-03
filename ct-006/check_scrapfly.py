@@ -35,7 +35,8 @@ MONTHS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec"
 DATE_RE = re.compile(rf"\b(?:(?:{MONTHS}) \d{{1,2}}, \d{{4}}|\d{{1,2}} (?:{MONTHS}) \d{{4}}|\d{{4}}-\d{{2}}-\d{{2}})\b")
 NUM_RE = re.compile(r"(?<![A-Za-z_\d.])\$?\d[\d,]*(?:\.\d+)?(?:%|k\b|MB\b)?")
 FORBIDDEN = ("$5.00", "5.00 per", "on signup", "don't say whether", "doesn't say whether", "not stated",
-             "no time limit", "use it forever", "refill", "treat it as capped")
+             "use it forever", "refill", "treat it as capped", "except under its fairness policy",
+             "but its docs say that protection")
 
 
 # ---------------------------------------------------------------- the source
@@ -80,6 +81,8 @@ class Source:
                   "credits of the plan you leave are added to the quota of the new one, except when you leave the Free "
                   "plan or move to a custom plan.", "rollover", part="b")
         self.need("The credits renew each month and do not roll over.", "free_renew", part="b")
+        self.need("Q: Is the free tier time-limited?\nA: No. The Free plan gives 1,000 credits every month", "no_time_limit", part="b")
+        self.need("Failed scrapes are not billed (Scrape Failed Protection), except a captcha whose solve has started", "captcha")
         # part B's Discovery card, cross-checked against part A's table
         card = self.b[self.b.index("// DISCOVERY"):self.b.index("// PRO")]
         self.quotes["disc_card"] = " / ".join(l for l in card.splitlines() if l.strip())
@@ -177,8 +180,10 @@ def rules(S):
           f"{q['rendered']} ; 200,000 // 6 = {D['included'] // S.rendered}")])
     rule("cheapest:residential", ["cheapest-web-scraping-api.html"], "for a residential request at Scrapfly", [
         C(f"{S.res} credits for a residential request at Scrapfly", True, q["res"])], other=["$40", "10", "25"])
-    rule("cheapest:failed", ["cheapest-web-scraping-api.html"], "Scrapfly does not bill failed scrapes, except", [
-        C(f"if {S.fair[0]}% or more of your scrapes over {S.fair[1]} hours (minimum {n(S.fair[2])})", True, q["fair"])],
+    rule("cheapest:failed", ["cheapest-web-scraping-api.html"], "Scrapfly does not bill failed scrapes unless", [
+        C("Scrapfly does not bill failed scrapes unless a captcha solve has started", True, q["captcha"]),
+        C(f"or {S.fair[0]}% or more of your scrapes over {S.fair[1]} hours (minimum {n(S.fair[2])}) are blocked without its Unblocker",
+          True, q["fair"])],
         other=["200", "404"])
     rule("cheapest:overage", ["cheapest-web-scraping-api.html"], "Overage. Scrapfly's Discovery plan", [
         C("Scrapfly's Discovery plan allows no extra credits and stops at its quota",
@@ -197,7 +202,8 @@ def rules(S):
         C(f"at {n(100_000)} plain requests a month the lowest published paid-plan price is {usd(c100k[1])}/month: Scrapfly – {c100k[0]} plan",
           True, f"cheapest for 100,000 credits: {c100k}")])
     rule("index:free-foot", ["index.html"], "Scrapfly's Free plan gives", [
-        C(f"Scrapfly's Free plan gives {n(S.free)} credits every month, and unused credits don't roll over", True, q["free"]),
+        C(f"Scrapfly's Free plan gives {n(S.free)} credits every month, which also cover it, and unused credits don't roll over",
+          True, q["free"]),
         C("(Scrapfly pricing, checked Dec 3, 2026)", True, "citation")], other=["1,000", "1,000"])
     rule("index:cap-foot", ["index.html"], "up to Scrapfly's cap on extra usage", [
         C(f"up to Scrapfly's cap on extra usage, {S.cap}% of a plan's monthly credits", True, q["cap"])])
@@ -225,10 +231,10 @@ def rules(S):
         C("Discovery hard-caps at quota, while Pro and above switch to pay-as-you-go",
           D["overflow"] == "quota cap" and all(S.plans[k]["overflow"] == "pay-as-you-go" for k in ("Pro", "Startup", "Enterprise")),
           plan_q("Discovery", "Pro") + " ; " + q["payg"]),
-        C(f"cap extra usage at {S.cap}% of monthly quota on non-custom plans", True, q["cap"] + " ; " + q["custom_nocap"]),
+        C(f"cap extra usage at {S.cap}% of monthly quota on non-custom plans by default", True, q["cap"] + " ; " + q["custom_nocap"]),
         C("Quotas reset at renewal on every plan, so unused credits don't roll over; upgrading from a paid plan to a larger "
           "self-serve one adds them to the new quota", True, q["rollover"]),
-        C("(pricing page, checked Dec 3, 2026)", True, "citation")])
+        C("(Scrapfly pricing, checked Dec 3, 2026)", True, "citation")])
     rule("index:summary-p", ["index.html"], "Browser rendering is off by default.", [
         C(f"Discovery allows {D['concurrency']} concurrent requests", True, plan_q("Discovery")),
         C(f"Pro, Startup and Enterprise allow {P['concurrency']}, {St['concurrency']} and {E['concurrency']}, then bill {rates} per 10,000 extra credits",
@@ -271,7 +277,9 @@ def rules(S):
           f"{usd(r100k[1] / 100, True)}", S.dc + S.js_add == S.rendered, f"{q['js_add']} ; cheapest for 600,000 credits: {r100k}")])
     rule("cost:residential", [cp], "a Scrapfly residential request costs", [
         C(f"a Scrapfly residential request costs {S.res}", True, q["res"])], other=["5", "25", "10", "10", "25"])
-    rule("cost:failed", [cp], "Scrapfly does not bill failed scrapes, but", [], other=["200", "404"])
+    rule("cost:failed", [cp], "Scrapfly does not bill failed scrapes, except", [
+        C("Scrapfly does not bill failed scrapes, except a captcha solve once started (Scrapfly pricing, checked Dec 3, 2026)",
+          True, q["captcha"])], other=["200", "404"])
     rule("cost:overage", [cp], "Overage and custom plans.", [
         C(f"Scrapfly's Pro, Startup and Enterprise plans continue pay-as-you-go at {rates} per 10k extra credits, up to "
           f"{S.cap}% of the plan's monthly credits by default", True, plan_q("Pro", "Startup", "Enterprise") + " ; " + q["cap"]),
@@ -299,8 +307,8 @@ def rules(S):
           q["js_add"] + " ; " + q["rendered"])],
         other=["1", "10", "5", "25", "1", "5", "5", "1", "5", "100", "20", "1", "1"])
     rule("free:ongoing", [ft], "Scrapfly | 1,000 credits every month", [
-        C(f'Scrapfly | {n(S.free)} credits every month; the pricing page says "{q["free_renew"].rstrip(".")}" (checked 3 Dec 2026) | No',
-          True, q["free_renew"] + " ; " + q["no_card"])])
+        C(f'Scrapfly | {n(S.free)} credits every month, with no time limit; the pricing page says "{q["free_renew"].rstrip(".")}" '
+          f'(checked 3 Dec 2026) | No', True, q["free_renew"] + " ; " + q["no_time_limit"].replace("\n", " ") + " ; " + q["no_card"])])
     rule("free:sources", [ft], "Sources (verified 11 Nov 2026)", [
         C("Scrapfly (checked 3 Dec 2026)", True, "citation")])
     return R

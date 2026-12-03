@@ -27,9 +27,13 @@ version https://scrapfly.io/pricing.md, fetched 2026-12-03 00:48 UTC with no acc
 |---|---|
 | `data/vendors.json` | Discovery's `overage_usd: 5` and `overage_per` removed; `verified` 2026-11-08 to 2026-12-03 |
 | `index.html` | widget footnote (renewal), "Free offers" (on signup), Discovery $5.00 sentence, credits-run-out bullet (rollover), check dates |
-| `cheapest-web-scraping-api.html` | Free option "1,000 credits a month", Overage bullet ($5.00), sources line |
-| `web-scraping-api-cost-per-1000-requests.html` | Free credits "a month"; calculator and Overage bullet now stop extra credits at the page's 50% default cap, as the home widget already did; sources line |
+| `cheapest-web-scraping-api.html` | Free option "1,000 credits a month", Overage bullet ($5.00), failed scrapes (the started-captcha exception was missing), sources line |
+| `web-scraping-api-cost-per-1000-requests.html` | Free credits "a month"; failed scrapes (captcha exception); calculator and Overage bullet now stop extra credits at the page's 50% default cap, as the home widget already did (only Scrapfly's rows carry an extra-credit rate in that calculator); sources line |
 | `web-scraping-apis-with-free-tier.html` | the 19 Nov copy: both Scrapfly rows (were "on signup", "Not stated", and a quote no longer on the page), its source, and the note box now names the 3 Dec correction |
+
+The failed-scrape lines and the "by default" on the home page's 50% cap came from the review (below): the page says
+"Failed scrapes are not billed (Scrape Failed Protection), except a captcha whose solve has started", and the site
+named only the fairness rule.
 
 Unchanged: `data/pages.json` and `llms.txt` (their Scrapfly line, "$30 plan covers 100,000 basic requests", still
 matches). The top-level `updated` in `data/vendors.json` and each page's freshness stamp and sitemap `lastmod` stay as
@@ -40,13 +44,28 @@ on the home page) are not on the pricing page and were not re-checked.
 
 - `python -I ct-006/check_scrapfly.py .`: expected values are read from the saved source and derived figures are
   recomputed. Every Scrapfly unit on the published site is covered, and every number in it is accounted for.
-  Result: 54 units, 42 rules, 113 pass, 2 notes (1MB, 3MB), 0 fail, exit 0.
-- `--plant`: 3 of 3 planted errors caught, exit 1. On main's pages (`--source` with the same file): 36 fails, exit 1.
+  Result: 54 units, 42 rules, 115 pass, 2 notes (1MB, 3MB), 0 fail, exit 0.
+- `--plant`: 3 of 3 planted errors caught, exit 1. On main's pages (`--source` with the same file): 42 fails, exit 1.
 - `scripts/firecrawl_benchmark.py summary` and `check ... index.html methodology.html`: CHECK PASSED.
   `ct-005/test_no_counter.py --no-browser`: 10 of 10, ALL PASS.
 - `md-009/run_gate.py` (content-autopilot gate), main's page compared with this branch's. Cheapest page: the same 6
-  failing findings (six md-009 facts fetched 22 Nov, older than the gate's 3 days) and 8,986 px tall on both. Home
-  page: the same 8 failing findings with the same messages, except the height; its `too_long` was already failing
-  on main, and the page went from 12.2 to 12.3 phone screens. Both runs also warn that the gate's stored 5 Nov
+  failing findings (six md-009 facts fetched 22 Nov, older than the gate's 3 days) and 8,986 px tall on both (the
+  cap is 9,000; two longer drafts reached 9,013 and were shortened). Home page: the same 8 failing findings with the
+  same messages, except the height; its `too_long` was already failing on main, and the page went from 10,982 to
+  11,088 px (12.2 to 12.3 phone screens). Both runs also warn that the gate's stored 5 Nov
   Scrapfly fact expects "5.00", which the live pricing page no longer shows. That is a second, live confirmation of
   point 3, and it means content-autopilot's stored facts (outside this repo, paused by STOP) still carry the old rate.
+
+## Review
+
+A fresh reviewer read only the site diff and the saved source. Verdict: **PASS**. Every changed Scrapfly statement
+matched the source, no other vendor's fact changed, and no superlatives were added. Points it raised and what was done:
+- Missed contradiction: failed scrapes, where the site named only the fairness rule. Fixed on both pages.
+- "no time limit" had been dropped from the free-tier row, though the FAQ still says the tier is not time-limited.
+  Restored.
+- The home page's 50% cap lacked "by default". Added.
+- Two citation details were tidied: the link text now reads "Scrapfly pricing", and a semicolon separates the two
+  dates. The widget footnote again says the free credits cover the volume.
+- Not changed: the cheapest page's "The widget does not model overage at any vendor" is about that page's own
+  widget (widgets.js), which does not model overage. The home page has its own widget.
+The changes made after the review went back to the same reviewer as a diff.
