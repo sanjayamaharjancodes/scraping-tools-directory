@@ -23,5 +23,10 @@ Worktree: .claude/worktrees/ct-006, branch worktree-ct-006 (from main 85925d9). 
 - web-scraping-api-cost-per-1000-requests.html: Free credits bullet (maybe).
 - data/pages.json: nothing contradicted. _config.yml: exclude sources/ and ct-006/.
 
-## Next
-check script ct-006/check_scrapfly.py; repo tests (ct-005/test_no_counter.py); fresh reviewer; report to manager.
+## Status (site edits done, checks green; see ct-006/README.md for the record)
+- check_scrapfly.py: 113 pass / 2 note / 0 fail; --plant 3/3 caught; main's pages 36 fail.
+- Attempts: check run 1 had 7 "unmatched rule" fails (date-only units skipped before rules; fixed order).
+  Gate run 1: cheapest page 9,013 px > 9,000 cap (longer Overage bullet); wording tightened, back to 8,986 px.
+  tar "F:" read as a host: --force-local.
+- Next: fresh reviewer subagent (diff + source file only), then report DONE to manager. Delete F:/Lab/ct-006-tmp.
+- Report: content-autopilot published/*/facts.json still hold Scrapfly "5.00" (STOP in place; other repo, untouched).

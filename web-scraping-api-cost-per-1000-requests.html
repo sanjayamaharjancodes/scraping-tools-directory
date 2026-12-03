@@ -138,8 +138,8 @@
     <ul>
       <li><strong>Harder targets cost more credits.</strong> ScraperAPI charges 5 credits for Amazon, Walmart and eBay and 25 for Google and Bing. Premium proxies cost 10 credits at ScraperAPI and ScrapingDog, 10 or 25 at ScrapingBee, and a Scrapfly residential request costs 25.</li>
       <li><strong>Failed requests.</strong> ScraperAPI's docs say it only charges for successful requests (status 200 and 404) and requests stopped before completion. ScrapingDog says failed requests are never charged. Scrapfly does not bill failed scrapes, but its docs say that protection is disabled and failed scrapes are billed if too many are blocked without its Unblocker. ScrapingBee's pricing page describes rendered and premium charges as applying to successful requests but does not state a rule for basic ones.</li>
-      <li><strong>Overage and custom plans.</strong> Scrapfly's Pro, Startup and Enterprise plans continue pay-as-you-go at $3.50, $2.00 and $1.20 per 10k extra credits; the calculator includes this. Other vendors' overage, enterprise quotes and annual discounts are not modeled.</li>
-      <li><strong>Free credits.</strong> ScrapingBee offers 1,000 free API credits and Scrapfly's Free plan includes 1,000 credits. They are too small to change a per-1,000 price at these volumes; see <a href="web-scraping-apis-with-free-tier.html">web scraping APIs with a free tier</a>.</li>
+      <li><strong>Overage and custom plans.</strong> Scrapfly's Pro, Startup and Enterprise plans continue pay-as-you-go at $3.50, $2.00 and $1.20 per 10k extra credits, up to 50% of the plan's monthly credits by default (<a href="https://scrapfly.io/pricing" target="_blank" rel="noopener">Scrapfly pricing</a>, checked Dec 3, 2026); the calculator includes this. Other vendors' overage, enterprise quotes and annual discounts are not modeled.</li>
+      <li><strong>Free credits.</strong> ScrapingBee offers 1,000 free API credits and Scrapfly's Free plan includes 1,000 credits a month (<a href="https://scrapfly.io/pricing" target="_blank" rel="noopener">Scrapfly pricing</a>, checked Dec 3, 2026). They are too small to change a per-1,000 price at these volumes; see <a href="web-scraping-apis-with-free-tier.html">web scraping APIs with a free tier</a>.</li>
       <li><strong>Specialised APIs price differently.</strong> A social media scraping API such as ScrapeCreators sells credit packs with "No subscriptions" (its home page); see <a href="scrapecreators-pricing.html">ScrapeCreators pricing</a> for its cost per 1,000 requests.</li>
     </ul>
     <p>Price is not the only thing to compare. These figures say nothing about success rates or speed, and this site has not benchmarked them yet (see the <a href="methodology.html">methodology</a>). For the lowest-price ranking across more vendors, see the <a href="cheapest-web-scraping-api.html">cheapest web scraping API</a> comparison, and for two vendors side by side, <a href="scraperapi-vs-scrapingbee.html">ScraperAPI vs ScrapingBee</a>.</p>
@@ -150,10 +150,10 @@
       <a href="https://docs.scraperapi.com/getting-started/quick-start/credits-and-requests-costs" target="_blank" rel="noopener">ScraperAPI credits and request costs</a>;
       <a href="https://www.scrapingbee.com/pricing/" target="_blank" rel="noopener">ScrapingBee pricing</a>;
       <a href="https://www.scrapingbee.com/documentation/" target="_blank" rel="noopener">ScrapingBee documentation</a>;
-      <a href="https://scrapfly.io/pricing" target="_blank" rel="noopener">Scrapfly pricing</a>;
       <a href="https://scrapfly.io/docs/scrape-api/billing" target="_blank" rel="noopener">Scrapfly billing docs</a>;
       <a href="https://www.scrapingdog.com/pricing/" target="_blank" rel="noopener">ScrapingDog pricing</a>;
       <a href="https://www.scrapingdog.com/documentation/javascript-rendering/" target="_blank" rel="noopener">ScrapingDog JavaScript rendering docs</a>.
+      Checked Dec 3, 2026: <a href="https://scrapfly.io/pricing" target="_blank" rel="noopener">Scrapfly pricing</a>.
     </p>
   </div>
 </main>
@@ -177,6 +177,7 @@
 (function () {
   "use strict";
   /* Published monthly plans: [name, USD per month, credits included, optional USD per 10k extra credits].
+     Extra credits are allowed up to 50% of the included credits (Scrapfly's default cap; only its plans have a rate).
      Basic request = 1 credit (rendering off). */
   var V = [
     { n: "ScraperAPI", js: 10, t: [["Hobby", 49, 100000], ["Startup", 149, 1000000], ["Business", 299, 3000000], ["Scaling", 475, 5000000], ["Professional", 975, 10500000], ["Advanced", 1975, 21500000]] },
@@ -222,7 +223,7 @@
       v.t.forEach(function (t) {
         var cost = null, extra = 0;
         if (t[2] >= credits) { cost = t[1]; }
-        else if (t[3]) { extra = credits - t[2]; cost = t[1] + extra / 10000 * t[3]; }
+        else if (t[3] && credits - t[2] <= t[2] * 0.5) { extra = credits - t[2]; cost = t[1] + extra / 10000 * t[3]; }
         if (cost !== null && (!best || cost < best.cost)) { best = { t: t, cost: cost, extra: extra }; }
       });
       return { v: v, credits: credits, b: best, k: best ? best.cost / n * 1000 : null };

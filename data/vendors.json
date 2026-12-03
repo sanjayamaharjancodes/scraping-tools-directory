@@ -38,10 +38,10 @@
     },
     {
       "id": "scrapfly", "name": "Scrapfly", "model": "credits", "comparable": true,
-      "verified": "2026-11-08", "source_url": "https://scrapfly.io/pricing",
+      "verified": "2026-12-03", "source_url": "https://scrapfly.io/pricing",
       "js_credits_per_request": 6,
       "tiers": [
-        {"name": "Discovery", "monthly_usd": 30, "included": 200000, "overage_usd": 5, "overage_per": 10000},
+        {"name": "Discovery", "monthly_usd": 30, "included": 200000},
         {"name": "Pro", "monthly_usd": 100, "included": 1000000, "overage_usd": 3.5, "overage_per": 10000},
         {"name": "Startup", "monthly_usd": 250, "included": 2500000, "overage_usd": 2, "overage_per": 10000},
         {"name": "Enterprise", "monthly_usd": 500, "included": 5500000, "overage_usd": 1.2, "overage_per": 10000}

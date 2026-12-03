@@ -1,0 +1,52 @@
+# ct-006: Scrapfly's lines corrected from Scrapfly's own pricing page (Linear SAN-206)
+
+Scrapfly wrote on 30 Nov that the site understates its Free plan and lists a Discovery rate that no longer exists.
+Each claim was checked against the vendor's page, never the email: https://scrapfly.io/pricing and its Markdown
+version https://scrapfly.io/pricing.md, fetched 2026-12-03 00:48 UTC with no account. The text is saved in
+`sources/2026-12-03-scrapfly-pricing.txt` by `extract_source.py`; the file header records both SHA-256 hashes.
+`_config.yml` keeps `sources/` and `ct-006/` out of the Pages build.
+
+## What the page says (exact words)
+
+1. **Free plan: 1,000 credits every month, no card, no rollover. Confirmed.** pricing.md: "**1,000 API credits every
+   month**, renewed each month; unused credits do not roll over" and "No credit card required". FAQ: "The Free plan
+   gives 1,000 credits every month, no card required, every product usable. The credits renew each month and do not
+   roll over."
+2. **Paid quotas reset at renewal; only an upgrade carries credits over. Confirmed, with two exceptions.** FAQ "Do
+   unused credits roll over?": "No. Quotas reset at renewal, on every plan, the Free plan included. The exception is
+   an upgrade: the unused credits of the plan you leave are added to the quota of the new one, except when you leave
+   the Free plan or move to a custom plan."
+3. **The $5.00 per 10,000 Discovery rate is gone; Discovery stops at its quota. Confirmed.** pricing.md plan table:
+   "| Discovery | $30 | 200,000 | not allowed | 5 | quota cap |" and "**Free and Discovery** stop at their quota: calls
+   are refused until the next billing period, or an upgrade." The Discovery card says "No pay-as-you-go". "5.00"
+   appears nowhere in the saved page.
+
+## What changed
+
+| File | Scrapfly lines |
+|---|---|
+| `data/vendors.json` | Discovery's `overage_usd: 5` and `overage_per` removed; `verified` 2026-11-08 to 2026-12-03 |
+| `index.html` | widget footnote (renewal), "Free offers" (on signup), Discovery $5.00 sentence, credits-run-out bullet (rollover), check dates |
+| `cheapest-web-scraping-api.html` | Free option "1,000 credits a month", Overage bullet ($5.00), sources line |
+| `web-scraping-api-cost-per-1000-requests.html` | Free credits "a month"; calculator and Overage bullet now stop extra credits at the page's 50% default cap, as the home widget already did; sources line |
+| `web-scraping-apis-with-free-tier.html` | the 19 Nov copy: both Scrapfly rows (were "on signup", "Not stated", and a quote no longer on the page), its source, and the note box now names the 3 Dec correction |
+
+Unchanged: `data/pages.json` and `llms.txt` (their Scrapfly line, "$30 plan covers 100,000 basic requests", still
+matches). The top-level `updated` in `data/vendors.json` and each page's freshness stamp and sitemap `lastmod` stay as
+they were, because the other vendors' figures were not re-checked. Figures from Scrapfly's billing docs (1MB, 3MB
+on the home page) are not on the pricing page and were not re-checked.
+
+## Checks
+
+- `python -I ct-006/check_scrapfly.py .`: expected values are read from the saved source and derived figures are
+  recomputed. Every Scrapfly unit on the published site is covered, and every number in it is accounted for.
+  Result: 54 units, 42 rules, 113 pass, 2 notes (1MB, 3MB), 0 fail, exit 0.
+- `--plant`: 3 of 3 planted errors caught, exit 1. On main's pages (`--source` with the same file): 36 fails, exit 1.
+- `scripts/firecrawl_benchmark.py summary` and `check ... index.html methodology.html`: CHECK PASSED.
+  `ct-005/test_no_counter.py --no-browser`: 10 of 10, ALL PASS.
+- `md-009/run_gate.py` (content-autopilot gate), main's page compared with this branch's. Cheapest page: the same 6
+  failing findings (six md-009 facts fetched 22 Nov, older than the gate's 3 days) and 8,986 px tall on both. Home
+  page: the same 8 failing findings with the same messages, except the height; its `too_long` was already failing
+  on main, and the page went from 12.2 to 12.3 phone screens. Both runs also warn that the gate's stored 5 Nov
+  Scrapfly fact expects "5.00", which the live pricing page no longer shows. That is a second, live confirmation of
+  point 3, and it means content-autopilot's stored facts (outside this repo, paused by STOP) still carry the old rate.
