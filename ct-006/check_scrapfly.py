@@ -83,6 +83,7 @@ class Source:
         self.need("The credits renew each month and do not roll over.", "free_renew", part="b")
         self.need("Q: Is the free tier time-limited?\nA: No. The Free plan gives 1,000 credits every month", "no_time_limit", part="b")
         self.need("Failed scrapes are not billed (Scrape Failed Protection), except a captcha whose solve has started", "captcha")
+        self.need("A captcha whose solve has started (a solve_captcha step's or the Unblocker's) is billed its price", "captcha_billed")
         # part B's Discovery card, cross-checked against part A's table
         card = self.b[self.b.index("// DISCOVERY"):self.b.index("// PRO")]
         self.quotes["disc_card"] = " / ".join(l for l in card.splitlines() if l.strip())
@@ -180,9 +181,9 @@ def rules(S):
           f"{q['rendered']} ; 200,000 // 6 = {D['included'] // S.rendered}")])
     rule("cheapest:residential", ["cheapest-web-scraping-api.html"], "for a residential request at Scrapfly", [
         C(f"{S.res} credits for a residential request at Scrapfly", True, q["res"])], other=["$40", "10", "25"])
-    rule("cheapest:failed", ["cheapest-web-scraping-api.html"], "Scrapfly does not bill failed scrapes unless", [
-        C("Scrapfly does not bill failed scrapes unless a captcha solve has started", True, q["captcha"]),
-        C(f"or {S.fair[0]}% or more of your scrapes over {S.fair[1]} hours (minimum {n(S.fair[2])}) are blocked without its Unblocker",
+    rule("cheapest:failed", ["cheapest-web-scraping-api.html"], "Scrapfly bills a captcha solve once started", [
+        C("Scrapfly bills a captcha solve once started, but not failed scrapes", True, q["captcha"] + " ; " + q["captcha_billed"]),
+        C(f"unless {S.fair[0]}% or more of your scrapes over {S.fair[1]} hours (minimum {n(S.fair[2])}) are blocked without its Unblocker",
           True, q["fair"])],
         other=["200", "404"])
     rule("cheapest:overage", ["cheapest-web-scraping-api.html"], "Overage. Scrapfly's Discovery plan", [

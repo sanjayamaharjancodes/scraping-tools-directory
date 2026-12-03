@@ -68,4 +68,8 @@ matched the source, no other vendor's fact changed, and no superlatives were add
   dates. The widget footnote again says the free credits cover the volume.
 - Not changed: the cheapest page's "The widget does not model overage at any vendor" is about that page's own
   widget (widgets.js), which does not model overage. The home page has its own widget.
-The changes made after the review went back to the same reviewer as a diff.
+The changes made after the review went back to the same reviewer as a diff. Verdict: FAIL on one clause, PASS on the
+other five. The shortened cheapest-page sentence ("does not bill failed scrapes unless a captcha solve has started")
+implied that the scrape itself is billed, but the page bills only the captcha. It now reads, in the reviewer's
+wording, "Scrapfly bills a captcha solve once started, but not failed scrapes unless 30% or more of your scrapes over
+24 hours (minimum 1,000) are blocked without its Unblocker."
