@@ -300,7 +300,8 @@ def rules(S):
         C("except Scrapfly's free-plan lines, corrected on 3 Dec 2026", True, "citation")])
     rule("free:how-far", [ft], "Scrapfly Free plan |", [
         C(f"Scrapfly Free plan | {n(S.free)} credits a month | {n(S.free // S.dc)} a month | {S.free // S.rendered} a month "
-          f"({S.rendered} credits each) | Monthly; unused credits don't roll over", True, f"{q['free']} ; 1,000 // 6 = {S.free // S.rendered}")])
+          f"({S.rendered} credits each) | Monthly; unused credits don't roll over (checked 3 Dec 2026)", True,
+          f"{q['free']} ; 1,000 // 6 = {S.free // S.rendered}")])
     rule("free:per-request", [ft], "Credits per request, read 15 Nov 2026", [
         C(f'Scrapfly billing docs ("{S.dc} + {S.js_add} = {S.rendered} credits" with rendering)', S.dc + S.js_add == S.rendered,
           q["js_add"] + " ; " + q["rendered"])],
@@ -387,10 +388,12 @@ def check_vendors(S, root, record, out, base_text=None):
     note = record.get("note", "")
     for ctext, basis in ((f"costs {S.dc} credit", S.quotes["dc"]),
                          (f"rendering makes it {S.rendered} credits and a residential request {S.res}", S.quotes["rendered"] + " ; " + S.quotes["res"]),
-                         (f"billed if {S.fair[0]}% or more over {S.fair[1]} hours", S.quotes["fair"])):
+                         ("Failed scrapes are not billed (a captcha solve, once started, is)", S.quotes["captcha"] + " ; " + S.quotes["captcha_billed"]),
+                         (f"unless {S.fair[0]}% or more of at least {n(S.fair[2])} scrapes over {S.fair[1]} hours are blocked without the Unblocker",
+                          S.quotes["fair"])):
         out.append(("PASS" if ctext in note else "FAIL", "vendors.json:note", f"site: {ctext!r}\n        source: {basis}"))
-    left = NUM_RE.findall(note.replace("https://scrapfly.io/docs/scrape-api/billing", ""))
-    for t in (str(S.dc), str(S.rendered), str(S.res), f"{S.fair[0]}%", str(S.fair[1])):
+    left = [t.rstrip(",") for t in NUM_RE.findall(note)]
+    for t in (str(S.dc), str(S.rendered), str(S.res), f"{S.fair[0]}%", n(S.fair[2]), str(S.fair[1])):
         take(left, t)
     out.append(("PASS" if not left else "FAIL", "vendors.json:note", f"unclassified figures in the note: {left}"))
     # against main: only the Scrapfly record may differ (main is read from the repository this script lives in)
@@ -408,7 +411,7 @@ def check_vendors(S, root, record, out, base_text=None):
                 f"against main: top-level fields unchanged {same_top}; every other vendor record unchanged {others_same}"))
     old = next(v for v in base["vendors"] if v.get("id") == "scrapfly")
     changed = sorted(k for k in set(old) | set(record) if old.get(k) != record.get(k))
-    out.append(("PASS" if set(changed) <= {"tiers", "verified"} else "FAIL", "vendors.json:scope",
+    out.append(("PASS" if set(changed) <= {"tiers", "verified", "note"} else "FAIL", "vendors.json:scope",
                 f"Scrapfly record fields changed against main: {changed}"))
 
 
