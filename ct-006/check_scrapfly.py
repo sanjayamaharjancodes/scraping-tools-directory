@@ -218,9 +218,7 @@ def rules(S):
         C(f"Scrapfly Discovery, {usd(D['monthly'])}, up to {n(D['included'])}", True, plan_q("Discovery")),
         C(f"Scrapfly Pro plus extra credits at {usd(P['extra'], True)} per 10,000, {usd(P['monthly'])} to $200, up to {n(pro_to_200)}",
           pro_to_200 - P["included"] <= P["included"] * S.cap / 100,
-          f"{plan_q('Pro')} ; 1,000,000 + (200 - 100) / 3.50 x 10,000 = {pro_to_200:,.0f}, within the {S.cap}% cap"),
-        C("Scrapfly's Discovery plan allows no extra credits and stops at its quota", D["extra"] is None, plan_q("Discovery") + " ; " + q["disc_stop"]),
-        C("(Scrapfly pricing, checked Dec 3, 2026)", True, "citation")],
+          f"{plan_q('Pro')} ; 1,000,000 + (200 - 100) / 3.50 x 10,000 = {pro_to_200:,.0f}, within the {S.cap}% cap")],
         other=["$19", "75,000", "$49", "250,000", "$90", "1,000,000", "$200", "3,000,000"])
     rule("index:mixed", ["index.html"], "Add up credits before you compare prices", [
         C(f"{n(mixed)} at Scrapfly", True, f"300,000 x 1 + 20,000 x {S.rendered} = {mixed:,}"),
@@ -424,6 +422,20 @@ def check_code(root, out, texts=None):
             with open(os.path.join(root, rel), encoding="utf-8") as f:
                 text = f.read()
         out.append(("PASS" if lit in text else "FAIL", f"code:{rel}", f"{why}: {lit!r}"))
+    # The calculator's cap condition applies to any row with a 4th element (an extra-credit rate): only Scrapfly's may.
+    rel = "web-scraping-api-cost-per-1000-requests.html"
+    with open(os.path.join(root, rel), encoding="utf-8") as f:
+        text = f.read()
+    block = text[text.index("var V = ["):]
+    block = block[:block.index("];")]
+    rated = {}
+    for entry in re.split(r"\{\s*n:\s*", block)[1:]:
+        name = re.match(r'"([^"]+)"', entry).group(1)
+        tiers = re.findall(r'\[\s*"[^"]+"\s*,([^\[\]]*)\]', entry)
+        rated[name] = sum(1 for t in tiers if t.count(",") >= 2)
+    bad = {k: v for k, v in rated.items() if k != "Scrapfly" and v}
+    out.append(("PASS" if not bad and rated.get("Scrapfly") == 3 else "FAIL", f"code:{rel}",
+                f"rows with an extra-credit rate per vendor (only Scrapfly's Pro, Startup, Enterprise may have one): {rated}"))
 
 
 def run(root, plant=False, source=None):

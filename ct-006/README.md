@@ -44,15 +44,24 @@ on the home page) are not on the pricing page and were not re-checked.
 
 - `python -I ct-006/check_scrapfly.py .`: expected values are read from the saved source and derived figures are
   recomputed. Every Scrapfly unit on the published site is covered, and every number in it is accounted for.
-  Result: 54 units, 42 rules, 115 pass, 2 notes (1MB, 3MB), 0 fail, exit 0.
-- `--plant`: 3 of 3 planted errors caught, exit 1. On main's pages (`--source` with the same file): 42 fails, exit 1.
+  Result: 54 units, 42 rules, 114 pass, 2 notes (1MB, 3MB), 0 fail, exit 0. One of the passes asserts that only
+  Scrapfly's rows in the cost-per-1,000 calculator carry an extra-credit rate, so the new cap condition touches no
+  other vendor.
+- `--plant`: 3 of 3 planted errors caught, exit 1. On main's pages (`--source` with the same file): 40 fails, exit 1.
+- `node ct-006/calc_probe.mjs <page>` runs the cost-per-1,000 calculator against a stubbed page. Main and this branch
+  print the same Scrapfly price at every volume up to Enterprise's cap (8,250,000 credits). Above it, at 9,000,000
+  and 12,000,000 basic and 1,500,000 rendered, main showed "Enterprise + overage", which the page does not allow by
+  default; this branch shows "no published plan this large".
 - `scripts/firecrawl_benchmark.py summary` and `check ... index.html methodology.html`: CHECK PASSED.
   `ct-005/test_no_counter.py --no-browser`: 10 of 10, ALL PASS.
 - `md-009/run_gate.py` (content-autopilot gate), main's page compared with this branch's. Cheapest page: the same 6
   failing findings (six md-009 facts fetched 22 Nov, older than the gate's 3 days) and 8,986 px tall on both (the
   cap is 9,000; two longer drafts reached 9,013 and were shortened). Home page: the same 8 failing findings with the
   same messages, except the height; its `too_long` was already failing on main, and the page went from 10,982 to
-  11,088 px (12.2 to 12.3 phone screens). Both runs also warn that the gate's stored 5 Nov
+  11,035 px (12.2 to 12.3 phone screens). A duplicate Discovery sentence was removed to keep this small. The
+  cost-per-1,000 page went from 8,556 to 8,709 px, under the 9,000 cap. It shows no JavaScript errors, and the
+  calculator interaction passes (8 states). The one new finding there is `untraced_number: 50%`: the gate's stored
+  facts for that page predate the cap sentence, and the check above traces 50% to the saved page. Both runs also warn that the gate's stored 5 Nov
   Scrapfly fact expects "5.00", which the live pricing page no longer shows. That is a second, live confirmation of
   point 3, and it means content-autopilot's stored facts (outside this repo, paused by STOP) still carry the old rate.
 
